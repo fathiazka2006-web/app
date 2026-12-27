@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#db2777">
+<link rel="manifest" href="manifest.json">
+<title>My Daily To-Do List</title>
+<style>
+body{font-family:Arial;background:linear-gradient(135deg,#f9a8d4,#93c5fd);margin:0;padding:20px;min-height:100vh}
+.box{max-width:650px;margin:auto;background:white;padding:25px;border-radius:15px}
+h1{text-align:center;color:#db2777}
+input,select{padding:10px;margin:5px 0;width:100%;box-sizing:border-box}
+button{background:#2563eb;color:white;border:0;padding:10px 15px;border-radius:8px;cursor:pointer;margin:3px}
+li{background:#f1f5f9;margin:8px 0;padding:10px;border-radius:8px;list-style:none}
+.done{text-decoration:line-through;color:gray}
+#app{display:none}
+</style>
+</head>
+<body>
+<div class="box">
+<h1>My Daily To-Do List</h1>
+<div id="auth">
+<input id="username" placeholder="Username">
+<input id="password" type="password" placeholder="Password">
+<button onclick="register()">Register</button>
+<button onclick="login()">Log in</button>
+</div>
+<div id="app">
+<p id="welcome"></p>
+<button onclick="logout()">Log out</button>
+<label>What to remember?</label>
+<input id="task" placeholder="Enter your task">
+<input id="date" type="date">
+<input id="time" type="time">
+<select id="priority">
+<option>Low</option>
+<option>Medium</option>
+<option>High</option>
+</select>
+<button onclick="addTask()">Add Task</button>
+<ul id="list"></ul>
+</div>
+</div>
+<script>
+let currentUser=localStorage.getItem("currentUser")||"";
+function users(){return JSON.parse(localStorage.getItem("users")||"{}");}
+function register(){
+let u=username.value,p=password.value;
+if(!u||!p){alert("Username password type pannu");return;}
+let all=users();
+if(all[u]){alert("Indha username already iruku");return;}
+all[u]=p;localStorage.setItem("users",JSON.stringify(all));
+alert("Register aachu, ippo Log in pannu");
+}
+function login(){
+let u=username.value,p=password.value;
+if(u&&users()[u]==p){currentUser=u;localStorage.setItem("currentUser",u);start();}
+else{alert("Username illa password wrong");}
+}
+function logout(){localStorage.removeItem("currentUser");location.reload();}
+function tasks(){return JSON.parse(localStorage.getItem("tasks_"+currentUser)||"[]");}
+function save(t){localStorage.setItem("tasks_"+currentUser,JSON.stringify(t));}
+function show(){
+list.innerHTML="";
+tasks().forEach(function(t,i){
+let li=document.createElement("li");
+li.innerHTML=(t.done?"<span class='done'>":"<span>")+t.text+" - "+t.date+" "+t.time+" - "+t.priority+"</span> ";
+let d=document.createElement("button");d.textContent="Done";
+d.onclick=function(){let a=tasks();a[i].done=!a[i].done;save(a);show();};
+let x=document.createElement("button");x.textContent="Delete";
+x.onclick=function(){let a=tasks();a.splice(i,1);save(a);show();};
+li.appendChild(d);li.appendChild(x);list.appendChild(li);
+});
+}
+function addTask(){
+if(!task.value){alert("Task type pannu");return;}
+let a=tasks();
+a.push({text:task.value,date:date.value,time:time.value,priority:priority.value,done:false,reminded:false});
+save(a);task.value="";show();
+}
+function beep(){
+let c=new (window.AudioContext||window.webkitAudioContext)();
+let o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+1);
+}
+setInterval(function(){
+if(!currentUser)return;
+let now=new Date(),a=tasks(),changed=false;
+a.forEach(function(t){
+if(!t.done&&!t.reminded&&t.date&&t.time){
+let when=new Date(t.date+"T"+t.time);
+if(now>=when){beep();alert("Reminder: "+t.text);t.reminded=true;changed=true;}
+}
+});
+if(changed)save(a);
+},1000);
+function start(){auth.style.display="none";app.style.display="block";welcome.textContent="Welcome "+currentUser;show();}
+if(currentUser)start();
+</script>
+</body>
+</html>
